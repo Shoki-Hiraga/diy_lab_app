@@ -5,7 +5,7 @@
 @php
 $mainImage = optional($post->contents->first())->image_path
     ? asset('fileassets/' . $post->contents->first()->image_path)
-    : asset('images/ogp/default.png');
+    : asset(config('seo.default_image'));
 
 $data = [
     '@context' => 'https://schema.org',
@@ -28,7 +28,7 @@ $data = [
         'name' => 'DIY LAB',
         'logo' => [
             '@type' => 'ImageObject',
-            'url' => asset('images/ogp/logo.png'),
+            'url' => asset(config('seo.logo')),
         ],
     ],
     'mainEntityOfPage' => [

@@ -119,14 +119,27 @@ class Post extends Model
         return $query->withCount('comments');
     }
 
+    /**
+     * 一覧表示用の読み込み
+     * ・いいね数／ブックマーク数はまとめて数える（カードごとの問い合わせをなくす）
+     * ・ログイン中なら「自分が押したか」もまとめて取得
+     */
     public function scopeWithListRelations($query)
     {
-        return $query->with([
+        $query->with([
             'contents',
             'categories',
             'user.profile',
-            'reactions.type',
-        ]);
+        ])->withCount(['likes', 'bookmarks']);
+
+        if ($userId = auth()->id()) {
+            $query->withExists([
+                'likes as liked_by_me'         => fn ($q) => $q->where('user_id', $userId),
+                'bookmarks as bookmarked_by_me' => fn ($q) => $q->where('user_id', $userId),
+            ]);
+        }
+
+        return $query;
     }
 
     // ========================
@@ -152,6 +165,48 @@ class Post extends Model
             ->where('is_active', true)
             ->whereHas('type', fn ($q) => $q->where('name', $type))
             ->exists();
+    }
+
+    /**
+     * いいね数／ブックマーク数
+     * 一覧で withListRelations() 済みならその値を使い、無ければ数える
+     */
+    public function reactionCount(string $type): int
+    {
+        $attribute = match ($type) {
+            'like'     => 'likes_count',
+            'bookmark' => 'bookmarks_count',
+            default    => null,
+        };
+
+        if ($attribute && array_key_exists($attribute, $this->getAttributes())) {
+            return (int) $this->getAttribute($attribute);
+        }
+
+        return match ($type) {
+            'like'     => $this->likes()->count(),
+            'bookmark' => $this->bookmarks()->count(),
+            default    => 0,
+        };
+    }
+
+    /**
+     * ログイン中のユーザーが押しているか
+     * 一覧で withListRelations() 済みならその値を使い、無ければ調べる
+     */
+    public function isReactedByCurrentUser(string $type): bool
+    {
+        $attribute = match ($type) {
+            'like'     => 'liked_by_me',
+            'bookmark' => 'bookmarked_by_me',
+            default    => null,
+        };
+
+        if ($attribute && array_key_exists($attribute, $this->getAttributes())) {
+            return (bool) $this->getAttribute($attribute);
+        }
+
+        return $this->isReactedBy($type, auth()->id());
     }
 
     // ========================
@@ -181,7 +236,10 @@ class Post extends Model
      */
     public function incrementView(): void
     {
-        $this->increment('view_count');
+        // 閲覧では「更新日時（updated_at）」を変えない
+        // （sitemap の lastmod や構造化データの dateModified が閲覧のたびに変わるのを防ぐ）
+        static::withoutTimestamps(fn () => $this->increment('view_count'));
+
         $this->todayEngagementStat()->increment('view_count');
     }
 

@@ -37,21 +37,14 @@
         'resources/js/app.js'
     ])
 
-<div class="post-header-wrapper">
-    @yield('post-header', View::make('components.common.post-header'))
-</div>
 </head>
 
 <body class="layout-guest">
 
     {{-- ▼ ヘッダー（public と同じ責務） --}}
-    @hasSection('post-header')
-        <div class="post-header-wrapper">
-            <div class="page-section">
-                @yield('post-header')
-            </div>
-        </div>
-    @endif
+    <div class="post-header-wrapper">
+        @yield('post-header', View::make('components.common.post-header'))
+    </div>
 
     {{-- パンくずリスト --}}
     @include('components.common.breadcrumbs')

@@ -4,8 +4,6 @@
     </IfModule>
 
     <IfModule mod_headers.c>
-        Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
-        Header set Pragma "no-cache"
         Header always set X-Frame-Options "SAMEORIGIN"
         Header always set X-Content-Type-Options "nosniff"
     </IfModule>
@@ -22,4 +20,22 @@
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
+</IfModule>
+
+# ------------------------------------------------------------
+# キャッシュ設定
+# ・ページ（HTML）は今まで通りキャッシュさせない
+# ・画像・アイコン・フォント・CSS・JS は7日間キャッシュ
+# ・build/ のCSS・JS（ファイル名に更新ごとの記号が付く）は1年キャッシュ
+# ------------------------------------------------------------
+<IfModule mod_setenvif.c>
+    SetEnvIfNoCase Request_URI "\.(css|js|map|jpe?g|png|gif|webp|avif|svg|ico|woff2?|ttf)$" STATIC_FILE
+    SetEnvIf Request_URI "^/build/" BUILD_ASSET
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0" env=!STATIC_FILE
+    Header set Pragma "no-cache" env=!STATIC_FILE
+    Header set Cache-Control "public, max-age=604800" env=STATIC_FILE
+    Header set Cache-Control "public, max-age=31536000, immutable" env=BUILD_ASSET
 </IfModule>

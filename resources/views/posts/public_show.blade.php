@@ -16,7 +16,7 @@
 @php
 $ogpImage = optional($post->contents->first())->image_path
     ? asset('fileassets/'.$post->contents->first()->image_path)
-    : asset('images/ogp/default.png');
+    : asset(config('seo.default_image'));
 @endphp
 
 @section('ogp_image', $ogpImage)
@@ -31,6 +31,9 @@ $breadcrumbs = [
 @endphp
 
 @include('components.seo.breadcrumbs-jsonld', ['breadcrumbs' => $breadcrumbs])
+
+{{-- ▼ 記事の構造化データ（BlogPosting） --}}
+@include('components.seo.post-jsonld', ['post' => $post])
 
 <div class="post-wrapper">
 

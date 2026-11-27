@@ -14,12 +14,12 @@
             @csrf
             <button type="submit"
                     class="reaction-btn like
-                    {{ $post->isReactedBy('like', auth()->id()) ? 'active' : '' }}">
-                🔨 <span class="reaction-count">{{ $post->likes()->count() }}</span>
+                    {{ $post->isReactedByCurrentUser('like') ? 'active' : '' }}">
+                🔨 <span class="reaction-count">{{ $post->reactionCount('like') }}</span>
             </button>
         </form>
     @else
-        <span>🔨 {{ $post->likes()->count() }}</span>
+        <span>🔨 {{ $post->reactionCount('like') }}</span>
     @endif
 
 
@@ -32,12 +32,12 @@
             @csrf
             <button type="submit"
                     class="reaction-btn bookmark
-                    {{ $post->isReactedBy('bookmark', auth()->id()) ? 'active' : '' }}">
-                📌 <span class="reaction-count">{{ $post->bookmarks()->count() }}</span>
+                    {{ $post->isReactedByCurrentUser('bookmark') ? 'active' : '' }}">
+                📌 <span class="reaction-count">{{ $post->reactionCount('bookmark') }}</span>
             </button>
         </form>
     @else
-        <span>📌 {{ $post->bookmarks()->count() }}</span>
+        <span>📌 {{ $post->reactionCount('bookmark') }}</span>
     @endif
 
 </div>

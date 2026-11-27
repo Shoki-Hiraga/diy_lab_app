@@ -52,12 +52,12 @@
 
     {{-- 公開用SEO --}}
     <meta name="description" content="@yield('description', 'DIYのアイデア投稿一覧')">
-    {{-- クエリパラメータを除いたURLをcanonicalに設定 --}}
-    <link rel="canonical" href="{{ url()->current() }}">
-
-<div class="post-header-wrapper">
-    @yield('post-header', View::make('components.common.post-header'))
-</div>
+    {{-- canonical：クエリは除く。ただし2ページ目以降はページ番号を残す（1ページ目扱いにしない） --}}
+    @php
+        $canonicalPage = (int) request()->query('page', 1);
+        $canonicalUrl = url()->current() . ($canonicalPage > 1 ? '?page=' . $canonicalPage : '');
+    @endphp
+    <link rel="canonical" href="{{ $canonicalUrl }}">
 </head>
 
 <body class="layout-public">
@@ -67,12 +67,10 @@
 height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- End Google Tag Manager (noscript) -->
 
-    {{-- ▼ ページ専用ヘッダー --}}
-    @hasSection('post-header')
-        <div class="post-header-wrapper">
-            @yield('post-header')
-        </div>
-    @endif
+    {{-- ▼ ヘッダー（ページ専用ヘッダーがあればそちら、無ければ共通ヘッダー） --}}
+    <div class="post-header-wrapper">
+        @yield('post-header', View::make('components.common.post-header'))
+    </div>
 
     {{-- パンくずリスト --}}
     @include('components.common.breadcrumbs')

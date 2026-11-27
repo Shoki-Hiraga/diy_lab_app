@@ -47,9 +47,6 @@
         'resources/js/app.js'
     ])
 
-<div class="post-header-wrapper">
-    @yield('post-header', View::make('components.common.post-header'))
-</div>
 </head>
 
 <body class="layout-app">
@@ -60,13 +57,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- End Google Tag Manager (noscript) -->
 
     {{-- ▼ ページ専用ヘッダー（public / guest と完全一致） --}}
-    @hasSection('post-header')
-        <div class="post-header-wrapper">
-            <div class="page-section">
-                @yield('post-header')
-            </div>
-        </div>
-    @endif
+    <div class="post-header-wrapper">
+        @yield('post-header', View::make('components.common.post-header'))
+    </div>
 
     {{-- パンくずリスト --}}
     @include('components.common.breadcrumbs')

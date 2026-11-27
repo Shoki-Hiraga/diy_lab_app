@@ -77,7 +77,7 @@ return [
         ['label' => 'トップ', 'route' => 'public.posts.index'],
         ['label' => '投稿者一覧', 'route' => 'creators.index'],
         [
-            'label' => fn(User $user) => $user->name,
+            'label' => fn(User $user) => $user->username,
             'route' => fn(User $user) => route('creators.show', $user),
         ],
     ],

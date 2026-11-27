@@ -12,7 +12,7 @@
 @php
 $ogpImage = $user->profile && $user->profile->profile_image_url
     ? asset('fileassets/icons/' . $user->profile->profile_image_url)
-    : asset('images/ogp/default.png');
+    : asset(config('seo.default_image'));
 @endphp
 @section('ogp_image', $ogpImage)
 

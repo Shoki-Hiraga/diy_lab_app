@@ -60,6 +60,10 @@ class PostlistController extends Controller
                 });
             })
 
+            // 一覧表示用の読み込み（画像・カテゴリ・投稿者・いいね数・コメント数をまとめて取得）
+            ->withListRelations()
+            ->withCommentCount()
+
             // 並び順
             ->orderByDesc('created_at')
 
