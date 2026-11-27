@@ -14,7 +14,8 @@ class ImageCompressor
         UploadedFile $file,
         string $path,
         string $disk = 'public_fileassets',
-        int $maxKb = 60
+        int $maxKb = 60,
+        int $maxWidth = 1200
     ): string {
         // 🔒 画像以外は拒否
         if (! Str::startsWith($file->getMimeType(), 'image/')) {
@@ -33,7 +34,8 @@ class ImageCompressor
         $image = $manager->read($file->getPathname());
 
         // サイズが大きすぎる場合はリサイズ
-        $image->scaleDown(width: 1200);
+        // ※JPEGに再変換するため、撮影位置などのEXIF情報は残らない
+        $image->scaleDown(width: $maxWidth);
         $quality  = 90;
         $maxBytes = $maxKb * 1024;
 

@@ -49,6 +49,15 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        // 利用停止中（is_active = false）のユーザーはログインさせない
+        if (! Auth::user()->isActive()) {
+            Auth::guard('web')->logout();
+
+            throw ValidationException::withMessages([
+                'email' => 'このアカウントは現在ご利用いただけません。',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

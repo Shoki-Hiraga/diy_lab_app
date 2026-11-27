@@ -10,6 +10,11 @@ class Reaction extends Model
         'user_id',
         'post_id',
         'reaction_type_id',
+        'is_active',
+    ];
+
+    protected $casts = [
+        'is_active' => 'boolean',
     ];
 
     public function user()

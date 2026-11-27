@@ -23,6 +23,9 @@ class ReactionController extends Controller
      */
     public function toggle(Request $request, Post $post, string $type)
     {
+        // 公開中の投稿以外（下書き・非公開）にはリアクションさせない
+        abort_unless($post->status === Post::STATUS_PUBLISHED, 404);
+
         $userId = Auth::id();
 
         // リアクション種別取得（存在しない type は 404）
@@ -60,7 +63,21 @@ class ReactionController extends Controller
 
         /*
         |--------------------------------------------------
+        | 日別エンゲージメント集計（ダッシュボード用）
+        | ・いいね → like_count
+        | ・それ以外（ブックマーク等） → reaction_count
+        |--------------------------------------------------
+        */
+        if ($type === 'like') {
+            $activated ? $post->likeOn() : $post->likeOff();
+        } else {
+            $activated ? $post->reactionOn() : $post->reactionOff();
+        }
+
+        /*
+        |--------------------------------------------------
         | 通知作成（いいね ON 時のみ）
+        | ON/OFF を繰り返しても同じ通知は1件だけにする
         |--------------------------------------------------
         */
         if (
@@ -68,7 +85,7 @@ class ReactionController extends Controller
             $activated &&
             $post->user_id !== $userId
         ) {
-            Notification::create([
+            Notification::firstOrCreate([
                 'user_id'  => $post->user_id, // 通知を受け取る人（投稿主）
                 'actor_id' => $userId,         // アクションした人
                 'post_id'  => $post->id,

@@ -4,8 +4,46 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const postId = commentsWrapper.dataset.postId;
   const commentList = document.getElementById('comment-list');
-  const commentCount = document.getElementById('comment-count');
+  const commentCountEl = commentsWrapper.querySelector('.comment-count');
   const commentForm = document.getElementById('comment-form');
+
+  /**
+   * コメント件数の表示を増減（返信も1件として数える）
+   */
+  function changeCommentCount(delta) {
+    if (!commentCountEl) return;
+    const current = Number(commentCountEl.textContent) || 0;
+    commentCountEl.textContent = String(Math.max(0, current + delta));
+  }
+
+  /**
+   * 「N件の返信」ボタンを、実際の返信数・開閉状態に合わせて作り直す
+   */
+  function refreshReplyToggle(commentItem) {
+    const container = commentItem.querySelector(':scope > .comment-replies');
+    if (!container) return;
+
+    const count = container.querySelectorAll(':scope > .comment-item').length;
+    let toggle = commentItem.querySelector(':scope > .comment-replies-toggle');
+
+    if (count === 0) {
+      if (toggle) toggle.remove();
+      container.setAttribute('hidden', '');
+      return;
+    }
+
+    if (!toggle) {
+      toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'comment-replies-toggle';
+      toggle.dataset.target = container.id;
+      container.before(toggle);
+    }
+
+    const isOpen = !container.hasAttribute('hidden');
+    toggle.classList.toggle('is-open', isOpen);
+    toggle.textContent = isOpen ? `${count}件の返信を非表示` : `${count}件の返信`;
+  }
 
   const csrfToken = document
     .querySelector('meta[name="csrf-token"]')
@@ -67,6 +105,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (response.status === 403) return '権限がありません';
     if (response.status === 419) return 'セッションが切れました。再読み込みしてください';
     if (response.status === 422) return get422Message(data);
+    if (response.status === 429) return '短時間に操作が続いています。少し時間をおいてから再度お試しください';
     return data?.message || '通信に失敗しました';
   }
 
@@ -144,9 +183,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (firstItem) updateRelativeTimes(firstItem);
 
         // 件数更新
-        if (commentCount) {
-          commentCount.textContent = String(Number(commentCount.textContent) + 1);
-        }
+        changeCommentCount(1);
 
         textarea.value = '';
 
@@ -186,11 +223,16 @@ document.addEventListener('DOMContentLoaded', () => {
           throw new Error(msg);
         }
 
+        // 返信も一緒に削除されるので、その分も件数から引く
+        const removedCount = 1 + commentItem.querySelectorAll('.comment-item').length;
+        const parentItem = commentItem.parentElement?.closest('.comment-item');
+
         commentItem.remove();
 
-        if (commentCount) {
-          commentCount.textContent = String(Number(commentCount.textContent) - 1);
-        }
+        changeCommentCount(-removedCount);
+
+        // 返信を消した場合は、親の「N件の返信」を更新
+        if (parentItem) refreshReplyToggle(parentItem);
 
       } catch (error) {
         alert(error.message || '削除に失敗しました');
@@ -203,13 +245,16 @@ document.addEventListener('DOMContentLoaded', () => {
      * 編集（インライン表示）
      */
     if (e.target.classList.contains('comment-edit-btn')) {
-      const bodyEl = commentItem.querySelector('.comment-body');
+      const bodyEl = commentItem.querySelector(':scope > .comment-body');
       if (!bodyEl) return;
 
       // 二重編集防止
       if (bodyEl.querySelector('textarea')) return;
 
       const originalText = bodyEl.textContent.trim();
+
+      // キャンセル時に元へ戻せるよう保存しておく
+      bodyEl.dataset.originalText = originalText;
 
       bodyEl.innerHTML = `
         <textarea class="comment-edit-textarea">${escapeHtml(originalText)}</textarea>
@@ -225,12 +270,13 @@ document.addEventListener('DOMContentLoaded', () => {
      * 編集キャンセル
      */
     if (e.target.classList.contains('comment-cancel-btn')) {
-      const bodyEl = commentItem.querySelector('.comment-body');
+      const bodyEl = commentItem.querySelector(':scope > .comment-body');
       const textarea = bodyEl?.querySelector('textarea');
       if (!bodyEl || !textarea) return;
 
-      // 元の表示に戻す（textareaの内容を表示）
-      bodyEl.textContent = textarea.value;
+      // 元の表示に戻す（保存していない編集内容は捨てる）
+      bodyEl.textContent = bodyEl.dataset.originalText ?? '';
+      delete bodyEl.dataset.originalText;
       return;
     }
 
@@ -238,7 +284,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * 編集保存
      */
     if (e.target.classList.contains('comment-save-btn')) {
-      const bodyEl = commentItem.querySelector('.comment-body');
+      const bodyEl = commentItem.querySelector(':scope > .comment-body');
       const textarea = bodyEl?.querySelector('textarea');
       if (!bodyEl || !textarea) return;
 
@@ -260,6 +306,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         bodyEl.textContent = data.body;
+        delete bodyEl.dataset.originalText;
 
       } catch (error) {
         alert(error.message || '更新に失敗しました');
@@ -273,7 +320,7 @@ document.addEventListener('DOMContentLoaded', () => {
      */
     if (e.target.classList.contains('comment-reply-btn')) {
       // すでに表示されていたら何もしない
-      if (commentItem.querySelector('.reply-form')) return;
+      if (commentItem.querySelector(':scope > .reply-form')) return;
 
       const formHtml = `
         <form class="reply-form">
@@ -318,7 +365,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!body) return;
 
     const parentId = commentItem.dataset.id;
-    const repliesContainer = commentItem.querySelector('.comment-replies');
+    const repliesContainer = commentItem.querySelector(':scope > .comment-replies');
     if (!repliesContainer) return;
 
     const submitBtn = form.querySelector('.reply-submit-btn');
@@ -340,9 +387,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
       repliesContainer.insertAdjacentHTML('beforeend', data.html);
 
+      // 返信一覧を開いて、追加した返信が見えるようにする
+      repliesContainer.removeAttribute('hidden');
+      refreshReplyToggle(commentItem);
+
       // 追加した返信だけ相対時間更新
       const lastReply = repliesContainer.lastElementChild;
       if (lastReply) updateRelativeTimes(lastReply);
+
+      // 件数更新
+      changeCommentCount(1);
 
       form.remove();
 

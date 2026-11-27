@@ -85,14 +85,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
     })->name('users.top');
     
     Route::post('/posts/{post}/comments', [CommentController::class, 'store'])
+        ->middleware('throttle:comments')
         ->name('comments.store');
     Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])
+        ->middleware('throttle:comments')
         ->name('comments.destroy');
     Route::put('/comments/{comment}', [CommentController::class, 'update'])
+        ->middleware('throttle:comments')
         ->name('comments.update');
-    Route::post('/posts/{post}/reaction/{type}', 
+    Route::post('/posts/{post}/reaction/{type}',
         [ReactionController::class, 'toggle']
-        )->name('posts.reaction');
+        )->middleware('throttle:reactions')
+        ->name('posts.reaction');
 
 });
 
@@ -146,6 +150,11 @@ Route::middleware(['auth', 'verified'])->prefix('users')->group(function () {
     // 自分がコメントした投稿
     Route::get('/comments', [CommentPostController::class, 'comments'])
         ->name('my.comments');
+
+    // メールアドレス変更の確認リンク（新しいアドレス宛のメールから開く）
+    Route::get('/email/confirm/{id}', [UserUserController::class, 'confirmEmail'])
+        ->middleware('signed')
+        ->name('users.email.confirm');
 
     // ------------------------------------------------------------------
     // 🔔 通知系（相手から来たもの）

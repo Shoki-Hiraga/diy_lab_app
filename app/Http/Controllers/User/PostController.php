@@ -5,9 +5,13 @@ namespace App\Http\Controllers\User;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use App\Models\Comment;
+use App\Models\Notification;
 use App\Models\Post;
 use App\Models\PostContent;
+use App\Models\PostEngagementStat;
 use App\Models\Category;
 use App\Models\Tool;
 use App\Models\Tag;
@@ -104,7 +108,8 @@ class PostController extends Controller
 
         $request->validate([
             'title'         => 'required|max:255',
-            'difficulty_id' => 'required|integer|min:1|max:5',
+            'difficulty_id' => 'required|exists:difficulties,id',
+            'status'        => 'required|in:draft,published',
             'category_id'   => 'required|array',
             'category_id.*' => 'exists:categories,id',
             'tools.*'       => 'nullable|exists:tools,id',
@@ -190,15 +195,31 @@ class PostController extends Controller
     {
         $this->authorizePost($post);
 
-        foreach ($post->contents as $content) {
-            Storage::disk('public_fileassets')->delete($content->image_path);
-        }
+        // 画像ファイルはDB削除が成功してから消す
+        $imagePaths = $post->contents()
+            ->whereNotNull('image_path')
+            ->pluck('image_path')
+            ->all();
 
-        $post->contents()->delete();
-        $post->categories()->detach();
-        $post->tools()->detach();
-        $post->tags()->detach();
-        $post->delete();
+        // 関連データをまとめて削除（途中で失敗したら全部元に戻す）
+        DB::transaction(function () use ($post) {
+            Notification::where('post_id', $post->id)->delete();
+            PostEngagementStat::where('post_id', $post->id)->delete();
+            $post->reactions()->delete();
+
+            // 返信 → 親の順に削除（新しいID＝返信から消す）
+            Comment::where('post_id', $post->id)->orderByDesc('id')->delete();
+
+            $post->contents()->delete();
+            $post->categories()->detach();
+            $post->tools()->detach();
+            $post->tags()->detach();
+            $post->delete();
+        });
+
+        if (!empty($imagePaths)) {
+            Storage::disk('public_fileassets')->delete($imagePaths);
+        }
 
         return redirect()
             ->route('users.posts.index')

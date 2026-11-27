@@ -59,12 +59,15 @@ $breadcrumbs = [
         {{-- SNS --}}
         <ul class="creator-social-links">
             @foreach($user->socialLinks as $link)
-                <li>
-                    <span class="social-name">{{ $link->platform->name }}</span>：
-                    <a href="{{ $link->url }}" target="_blank" rel="noopener">
-                        {{ $link->url }}
-                    </a>
-                </li>
+                {{-- http / https のURLだけをリンクとして表示（javascript: などは出さない） --}}
+                @if (\Illuminate\Support\Str::startsWith(strtolower($link->url), ['http://', 'https://']))
+                    <li>
+                        <span class="social-name">{{ $link->platform->name }}</span>：
+                        <a href="{{ $link->url }}" target="_blank" rel="noopener">
+                            {{ $link->url }}
+                        </a>
+                    </li>
+                @endif
             @endforeach
         </ul>
 
