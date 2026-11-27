@@ -1,7 +1,12 @@
 <div class="post-reactions">
 
+    {{-- 公開中の投稿だけ、いいね・ブックマークを押せるようにする（下書きは数だけ表示） --}}
+    @php
+        $canReact = auth()->check() && $post->status === \App\Models\Post::STATUS_PUBLISHED;
+    @endphp
+
     {{-- いいね --}}
-    @auth
+    @if ($canReact)
         <form method="POST"
               action="{{ route('posts.reaction', [$post, 'like']) }}"
               class="reaction-form"
@@ -15,11 +20,11 @@
         </form>
     @else
         <span>🔨 {{ $post->likes()->count() }}</span>
-    @endauth
+    @endif
 
 
     {{-- ブックマーク --}}
-    @auth
+    @if ($canReact)
         <form method="POST"
               action="{{ route('posts.reaction', [$post, 'bookmark']) }}"
               class="reaction-form"
@@ -33,6 +38,6 @@
         </form>
     @else
         <span>📌 {{ $post->bookmarks()->count() }}</span>
-    @endauth
+    @endif
 
 </div>
