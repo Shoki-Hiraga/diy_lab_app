@@ -1,8 +1,14 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
+    {{-- robots（noindex）
+         ・ステージング（.env の NOINDEX=true）は全ページ noindex
+         ・本番でも、一覧に表示できるデータが無いページは noindex
+           （「投稿がありません。」を出す投稿カード部品などが @section('noindex') を指定する） --}}
     @if (config('app.noindex'))
     <!-- staging環境noindex -->
+    <meta name="robots" content="noindex">
+    @elseif (trim($__env->yieldContent('noindex')) !== '')
     <meta name="robots" content="noindex">
     @endif
 

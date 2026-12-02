@@ -6,6 +6,11 @@
     'labelCallback' => null,
 ])
 
+{{-- 表示できる項目が1件も無いページは noindex（layouts/public.blade.php が出力） --}}
+@if (collect($items)->isEmpty())
+    @section('noindex', 'noindex')
+@endif
+
 <section class="type-wrapper">
     <header>
         <h2>{{ $title }}</h2>

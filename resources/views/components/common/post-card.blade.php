@@ -152,6 +152,14 @@
         </article>
 
     @empty
+        {{-- 表示できる投稿が無いページは低品質ページになるため noindex にする
+             （layouts/public.blade.php が <meta name="robots" content="noindex"> を出力）
+             ※ページの一部（関連投稿など）として使い、noindex にしたくない場合は
+               @include('components.common.post-card', ['noindexIfEmpty' => false]) --}}
+        @if ($noindexIfEmpty ?? true)
+            @section('noindex', 'noindex')
+        @endif
+
         <p class="no-posts">
             投稿がありません。
         </p>

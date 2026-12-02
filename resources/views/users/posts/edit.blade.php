@@ -323,4 +323,5 @@
 @include('components.tags-js')
 @include('users.posts.partials.form-scripts')
 @include('users.posts.partials.form-images-image-edit')
+@include('users.posts.partials.form-image-optimizer')
 @endsection

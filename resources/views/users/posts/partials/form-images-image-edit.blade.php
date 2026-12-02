@@ -87,6 +87,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             });
 
+            // 2枚目以降は新しいブロックに移したので、この欄には1枚目だけを残す
+            // （残したままだと、2枚目以降が重複して送信・保存される）
+            if (files.length > 1) {
+                const dt = new DataTransfer();
+                dt.items.add(files[0]);
+                input.files = dt.files;
+            }
+
             addNewBlock();
         });
 
