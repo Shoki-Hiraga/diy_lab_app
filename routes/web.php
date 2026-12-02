@@ -41,6 +41,11 @@ Route::get('/', [PostPublicController::class, 'index'])
 Route::get('/posts/{post}', [PostPublicController::class, 'show'])
     ->name('users.posts.show');
 
+/* 記事内のリンクカード（OGP）。記事ページの表示後にJSから呼ぶ */
+Route::get('/posts/{post}/link-cards', [PostPublicController::class, 'linkCards'])
+    ->middleware('throttle:30,1')
+    ->name('posts.link-cards');
+
 /* カテゴリ */
 Route::get('/category', [CategoryController::class, 'index'])
     ->name('categories.index');

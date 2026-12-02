@@ -2,16 +2,11 @@
 
 @section('title', $post->title . '｜DIY投稿')
 
-@section('description', Str::limit(
-    optional($post->contents->first())->comment ?? '',
-    120
-))
+{{-- 説明文の要約（URL・改行は除く） --}}
+@section('description', optional($texts->first())->summary(120) ?? '')
 
 @section('ogp_title', $post->title . '｜DIY LAB')
-@section(
-    'ogp_description',
-    Str::limit(optional($post->contents->first())->comment ?? '', 120)
-)
+@section('ogp_description', optional($texts->first())->summary(120) ?? '')
 
 @php
 $ogpImage = optional($post->contents->first())->image_path
@@ -88,13 +83,66 @@ $breadcrumbs = [
                     </div>
                 @endif
 
-                @if ($content->comment)
-                    <p class="post-text">{{ $content->comment }}</p>
+                {{-- 説明文：改行・リンク入り。URLがあれば下にリンクカード（OGP） --}}
+                @php
+                    $text = $texts[$content->id];
+                @endphp
+
+                @if ($text->hasText())
+                    <p class="post-text">{{ $text->html() }}</p>
+                @endif
+
+                @if ($text->cardUrls())
+                    <div class="link-cards">
+                        @foreach ($text->cardUrls() as $url)
+                            @include('components.common.link-card', [
+                                'url' => $url,
+                                'preview' => $previews[$url] ?? null,
+                            ])
+                        @endforeach
+                    </div>
                 @endif
 
             </div>
         @endforeach
     </div>
+
+    {{-- まだOGPを取得していないリンクカードを、表示後に取得して差し替える --}}
+    @if ($hasPendingCards)
+    <script>
+    (() => {
+        const pending = () => Array.from(document.querySelectorAll('[data-link-card-pending]'));
+        if (pending().length === 0) return;
+
+        const endpoint = @json(route('posts.link-cards', $post));
+        let attempts = 0;
+
+        async function load() {
+            attempts++;
+            try {
+                // X-Requested-With：この取得を「直前に見たページ」として記録させない（「戻る」ボタンの戻り先が変わらないように）
+                const response = await fetch(endpoint, {
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                if (!response.ok) return;
+
+                const { cards } = await response.json();
+                pending().forEach(card => {
+                    const html = cards && cards[card.dataset.linkCardPending];
+                    if (html) card.outerHTML = html;
+                });
+            } catch (e) {
+                // 取得できなくても、仮のカード（リンク）のまま使える
+            }
+
+            // 時間切れで残ったものは、少し待って再取得（最大3回）
+            if (pending().length > 0 && attempts < 3) setTimeout(load, 3000);
+        }
+
+        load();
+    })();
+    </script>
+    @endif
 
     {{-- =====================
         アクション
